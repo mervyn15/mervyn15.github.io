@@ -17,7 +17,10 @@ self.addEventListener('push', event => {
     const logical = candidate.pathname.startsWith(scope.pathname) ? '/' + candidate.pathname.slice(scope.pathname.length) : candidate.pathname;
     if (candidate.origin === scope.origin && ['/tickets','/profile','/workspace'].includes(logical)) url = appUrl(logical) + candidate.search;
   } catch {}
-  event.waitUntil(self.registration.showNotification('NNIC MMS', {body:'You have a new update. Open MMS to view it.',icon:appUrl('/assets/app-icon-192.png'),badge:appUrl('/assets/app-icon-192.png'),tag:typeof message.tag==='string'?message.tag.slice(0,100):'mms-update',data:{url}}));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification('NNIC MMS', {body:'You have a new update. Open MMS to view it.',icon:appUrl('/assets/app-icon-192.png'),badge:appUrl('/assets/app-icon-192.png'),tag:typeof message.tag==='string'?message.tag.slice(0,100):'mms-update',data:{url}}),
+    self.clients.matchAll({type:'window',includeUncontrolled:true}).then(windows=>windows.filter(client=>client.url.startsWith(scope.href)).forEach(client=>client.postMessage({type:'mms-notification'})))
+  ]));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
